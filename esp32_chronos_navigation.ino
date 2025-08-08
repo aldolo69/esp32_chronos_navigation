@@ -120,27 +120,120 @@ void get_str_from(String i_str, int i_offset, int i_len, char *o_str)
   o_str[i_len] = 0;
 }
 
+int cerca_max_car(String s, int i_max)
+{
+  int i_index = 0;
+  int i_found = 0;
+  unsigned char i_charat;
+  unsigned char i_charatmasked;
+  
+
+  if (s.length() == 0) return 0;
+
+  for (;;)
+  {
+    if (i_found == i_max) return (i_index);
+    if (s.length() == i_index) return (i_index);
+    i_charat=(unsigned char)s.charAt(i_index);
+    
+    i_charatmasked=(i_charat&0b10000000);
+    if(i_charatmasked==0b00000000)
+    {
+      i_found++;
+      i_index+=1;  
+      continue;
+    }
+    
+    i_charatmasked=(i_charat&0b11100000);
+    if(i_charatmasked==0b11000000)
+    {
+      i_found++;
+      i_index+=2;
+      continue;
+    }
+   
+    i_charatmasked=(i_charat&0b11110000);
+    if(i_charatmasked==0b11100000)
+    {
+      i_found++;
+      i_index+=3;  
+      continue;
+    }
+  }
+}
 
 void display_notification(void)
 {
-  char  str[11];
   Navigation nav = watch.getNavigation();
+  int i_offset = 0;
+  int i_len = 9;
+  int i_len_utf8;
+  int i_string_len;
+  int i_y = 0;
+  i_string_len = nav.title.length();
+  if (i_string_len != 0)
+  {
+    u8g2.setFont(u8g2_font_helvB12_tf);//9 width 13 height
+    u8g2.setCursor(00, 50);
+    u8g2.print(nav.title.substring(0, 9)); //distance
+  }
+
+  i_string_len = nav.directions.length();
+  if (i_string_len == 0) return;
 
   u8g2.setFont(u8g2_font_t0_17b_mf);//u8g2_font_10x20_mf);//20height 10 width
-  get_str_from(nav.directions, 0, 9, str);
-  u8g2.drawStr(48, 00, str);//direction
-  get_str_from(nav.directions, 9, 9, str);
-  u8g2.drawStr(48, 16, str);//direction
-  get_str_from(nav.directions, 18, 9, str);
-  u8g2.drawStr(48, 32, str);//direction
-  get_str_from(nav.directions, 27, 9, str);
-  u8g2.drawStr(48, 48, str);//direction
 
-  get_str_from(nav.title, 0, 6, str);
-  u8g2.setFont(u8g2_font_helvB12_tf);//9 width 13 height
-  u8g2.drawStr(0, 50, str);//distance
+
+  u8g2.setCursor(48, i_y);
+  i_len_utf8 = cerca_max_car(nav.directions.substring(i_offset), i_len);
+  u8g2.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  Serial.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  i_offset += i_len_utf8;
+  i_y += 16;
+  if (i_string_len < (i_offset + 1)) return;
+
+  u8g2.setCursor(48, i_y);
+  i_len_utf8 = cerca_max_car(nav.directions.substring(i_offset), i_len);
+  u8g2.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  Serial.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  i_offset += i_len_utf8;
+  i_y += 16;
+  if (i_string_len < (i_offset + 1)) return;
+
+  u8g2.setCursor(48, i_y);
+  i_len_utf8 = cerca_max_car(nav.directions.substring(i_offset), i_len);
+  u8g2.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  Serial.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  i_offset += i_len_utf8;
+  i_y += 16;
+  if (i_string_len < (i_offset + 1)) return;
+
+  u8g2.setCursor(48, i_y);
+  i_len_utf8 = cerca_max_car(nav.directions.substring(i_offset), i_len);
+  u8g2.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  Serial.print(nav.directions.substring(i_offset, i_offset + i_len_utf8  ));
+  i_offset += i_len_utf8;
+  i_y += 16;
+  if (i_string_len < (i_offset + 1)) return;
+  ;;;;;
 
 }
+
+
+
+void stampacaratteristringa(String s)
+{
+  unsigned char* ptr;
+  ptr = (unsigned char *) s.c_str();
+  for (; *ptr != 0; ptr++)
+  {
+    Serial.print((int)*ptr);
+    Serial.print(" ");
+  }
+
+}
+
+
 
 void configCallback(Config config, uint32_t a, uint32_t b)
 {
@@ -159,7 +252,7 @@ void configCallback(Config config, uint32_t a, uint32_t b)
         Serial.println(nav.distance);
         Serial.println(nav.title);
 
-
+        stampacaratteristringa(nav.directions);
 
         Serial.print("icon?");
         Serial.println(nav.hasIcon == true ? "Y" : "N");
@@ -207,6 +300,7 @@ void setup()
   watch.setBattery(99); // set the battery level, will be synced to the app
 
   u8g2.begin();
+  u8g2.enableUTF8Print();    // enable UTF8 support for the Arduino print() function
   u8g2.setContrast(80);
   u8g2.clearBuffer();
   u8g2_prepare();
@@ -222,8 +316,8 @@ void loop()
   static uint32_t delayFromLastUpdate;
 
   watch.loop(); // handles internal routine functions
- Navigation nav = watch.getNavigation();
- 
+  Navigation nav = watch.getNavigation();
+
 
   if (change)
   {
@@ -274,7 +368,7 @@ void loop()
     lastUpdate = millis();
   }
 
-  
+
   if (bChange && nav.title != "") {
     u8g2.clearBuffer();
     display_icon();
